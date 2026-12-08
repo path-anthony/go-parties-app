@@ -137,6 +137,7 @@ function Packages() {
       price: i.price,
       priceUnit: i.priceUnit,
       description: i.description ?? null,
+      youtubeVideoId: i.youtubeVideoId ?? null,
       quantity: i.quantity,
       addonGroups: i.addonGroups,
     }))

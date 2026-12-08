@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { AppShell } from "@/components/go/AppShell"
 import { Thumb } from "@/components/go/Thumb"
+import { WatchVideo } from "@/components/go/WatchVideo"
 import { Honeypot } from "@/components/go/Honeypot"
 import { ConciergeOffer } from "@/components/go/ConciergeOffer"
 import { labelForIso } from "@/lib/availability"
@@ -180,7 +181,7 @@ export default function Ask() {
     return catalog.items
       .filter((x) => x.category === item.category && x.id !== item.id && !onRequest(x) && !party.some((p) => p.id === x.id) && free(x.id))
       .slice(0, 3)
-      .map((x) => ({ id: x.id, name: x.name, category: x.category, price: x.price, priceUnit: x.priceUnit, description: x.description ?? null, photoUrl: x.photoUrl, addonGroups: x.addonGroups }))
+      .map((x) => ({ id: x.id, name: x.name, category: x.category, price: x.price, priceUnit: x.priceUnit, description: x.description ?? null, photoUrl: x.photoUrl, youtubeVideoId: x.youtubeVideoId ?? null, addonGroups: x.addonGroups }))
   }
 
   const bubble = "max-w-[88%] rounded-[12px] px-3.5 py-3 text-[14.5px] leading-normal"
@@ -292,7 +293,7 @@ export default function Ask() {
                     {item.description && <small className="line-clamp-2 block text-[12px] leading-[1.35] text-charcoal-soft">{item.description}</small>}
                     <small className="block text-small text-muted">{item.category}</small>
                     {priceLine(item, b.guestCount) && <small className="block text-small text-charcoal-soft">{priceLine(item, b.guestCount)}</small>}
-                    <div className="mt-1 flex gap-3">
+                    <div className="mt-1 flex flex-wrap gap-x-3">
                       {changeFor ? (
                         <button className="min-h-[44px] text-[13px] font-bold text-charcoal underline underline-offset-2 disabled:opacity-50 min-[641px]:min-h-[36px]" disabled={switching} onClick={() => switchTo(item)}>
                           Switch to this
@@ -313,6 +314,7 @@ export default function Ask() {
                           </button>
                         </>
                       )}
+                      <WatchVideo item={item} />
                     </div>
                   </div>
                   <span className="max-w-[40%] flex-none text-right text-sm font-extrabold text-charcoal">

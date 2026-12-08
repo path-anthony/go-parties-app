@@ -1,3 +1,4 @@
+import { VideoOverlay } from "@/components/go/WatchVideo"
 import { useEffect, useRef } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { Toaster } from "@/components/ui/toaster"
@@ -69,6 +70,7 @@ export function AppShell({ step, bare, wide, layout, children }: { step?: number
           <MenuPanel />
           <DateSheet />
           <PartyDrawer />
+          <VideoOverlay />
         </>
       )}
       <Toaster />

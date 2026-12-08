@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { Thumb } from "@/components/go/Thumb"
+import { WatchVideo } from "@/components/go/WatchVideo"
 import { cartPrice, cartCount, isPerGuest, lineTotal, needsGuests, priceLine, qtyOf } from "@/lib/pricing"
 import { bundleNote } from "@/lib/guests"
 import { GuestCountField } from "@/components/go/GuestCountField"
@@ -103,6 +104,8 @@ export function PartyDrawer() {
                         : (priceLine(i, b.guestCount) ?? `${fmt(lineTotal(i, b.guestCount) ?? i.price)}${keyUnit(i.priceUnit) ? ` ${keyUnit(i.priceUnit)}` : ""}`)}
                     </small>
                     {b.itemNotices[i.id] && <small className="mt-0.5 block text-[12px] font-bold text-[#A8382C]">{b.itemNotices[i.id]}</small>}
+                    {/* Block Y1: the drawer steps aside for the video. */}
+                    <WatchVideo item={i} className="block" onOpen={() => setPartyOpen(false)} />
                   </div>
                   {!isPerGuest(i) && maxOf(i.id) > 1 && (
                     <div className="flex flex-none items-center rounded-[10px] border-[1.5px] border-line" aria-label={`Quantity of ${i.name}`}>
