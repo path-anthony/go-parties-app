@@ -217,8 +217,8 @@ export async function mockHold(input: { quantities?: Record<string, number> | nu
 const ITEMS: PublicItem[] = [
   // S5: the admin's category names, a description on one item, a per
   // hour unit, and one item priced on request (null price).
-  { id: "it-bounce", name: "Test Gladiator Bounce House", category: "Bounce Houses", price: 700, priceUnit: "per day", description: "Two lanes, a climb and a slide. Fits a 20 by 20 yard with room to spare.", photoUrl: null, hasUnits: true, freeUnits: 1, addonGroups: [] },
-  { id: "it-dj", name: "Go DJ", category: "DJ and AV", price: 1800, priceUnit: "per event", description: null, photoUrl: null, hasUnits: true, freeUnits: 2, addonGroups: [] },
+  { id: "it-bounce", name: "Test Gladiator Bounce House", category: "Bounce Houses", price: 700, priceUnit: "per day", description: "Two lanes, a climb and a slide. Fits a 20 by 20 yard with room to spare.", photoUrl: null, youtubeVideoId: "aqz-KE-bpKQ", hasUnits: true, freeUnits: 1, addonGroups: [] },
+  { id: "it-dj", name: "Go DJ", category: "DJ and AV", price: 1800, priceUnit: "per event", description: null, photoUrl: null, youtubeVideoId: "not a real id <script>", hasUnits: true, freeUnits: 2, addonGroups: [] },
   { id: "it-bartender", name: "Test Bartender", category: "Bar and Cigar", price: 45, priceUnit: "per hour", description: null, photoUrl: null, hasUnits: true, freeUnits: 3, addonGroups: [] },
   { id: "it-trailer", name: "Test Cigar Lounge Trailer", category: "Bar and Cigar", price: null, priceUnit: "per event", description: "The mobile lounge, cigars and a cigarist. Priced per party.", photoUrl: null, hasUnits: true, freeUnits: 1, addonGroups: [] },
   {
@@ -244,7 +244,7 @@ ITEMS.push(
   { id: "it-spread", name: "Mediterranean Spread", category: "Catering", price: 58.56, priceUnit: "per guest", description: "Hummus, tabbouleh, grilled chicken and warm pita.", photoUrl: null, hasUnits: false, freeUnits: 999, addonGroups: [] },
   { id: "it-taco", name: "Taco Bar", category: "Catering", price: 14, priceUnit: "per guest", description: "Booked out every day in this fixture: the daily maximum is reached.", photoUrl: null, hasUnits: false, freeUnits: 0, addonGroups: [] },
   { id: "it-chair", name: "Gold Chiavari Chair", category: "Venue Essentials", price: 8, priceUnit: "each", description: null, photoUrl: null, hasUnits: true, freeUnits: CHAIR_FREE, addonGroups: [] },
-  { id: "it-slide", name: "Big Wave Single Lane Waterslide", category: "Inflatables", price: 425, priceUnit: "per day", description: "A tall single lane water slide with a splash pool.", photoUrl: null, hasUnits: true, freeUnits: 1, addonGroups: [] },
+  { id: "it-slide", name: "Big Wave Single Lane Waterslide", category: "Inflatables", price: 425, priceUnit: "per day", description: "A tall single lane water slide with a splash pool.", photoUrl: null, youtubeVideoId: "aqz-KE-bpKQ", hasUnits: true, freeUnits: 1, addonGroups: [] },
   { id: "it-cups", name: "Snow Cone Cups", category: "Fun Foods", price: 30, priceUnit: "per 10 guests", description: "Sold in tens, by quantity.", photoUrl: null, hasUnits: true, freeUnits: 20, addonGroups: [] },
   ...Array.from({ length: 30 }, (_, i): PublicItem => ({ id: `it-small-${i + 1}`, name: `Test Table Linen ${i + 1}`, category: "Lighting and Decor", price: 12, priceUnit: "each", description: null, photoUrl: null, hasUnits: true, freeUnits: 5, addonGroups: [] }))
 )

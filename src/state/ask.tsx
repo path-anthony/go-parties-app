@@ -37,6 +37,9 @@ export interface RecommendItem {
   price: number | string | null
   priceUnit: string | null
   description?: string | null
+  /* Block Y1: the item's YouTube video id (11 characters) or null. Read
+     through lib/video.ts, which treats anything else as no video. */
+  youtubeVideoId?: string | null
   photoUrl?: string | null
   addonGroups?: AddonGroup[]
 }
@@ -51,6 +54,7 @@ export const toDirectItem = (item: RecommendItem): DirectItem => ({
   priceUnit: item.priceUnit ?? null,
   description: item.description ?? null,
   photoUrl: item.photoUrl ?? null,
+  youtubeVideoId: item.youtubeVideoId ?? null,
   addonGroups: item.addonGroups,
 })
 

@@ -1,5 +1,17 @@
 # GO! Event Group · project log
 
+## 2026-12-08 (Block Y1 storefront, item videos and the price filter, merged to main, not deployed)
+
+**Where we are:** Items with a YouTube video (admin Block Y1, S9-CONTRACT section 26, admin main a99cb9a) show a "Watch video" link in the store, and the shop's price filter has the four ranges asked for and sits in plain sight on a phone. Branch `y1-video` merged to main. Nothing is deployed and no Vercel command was run. Types are clean, lint is at 11 warnings (baseline 12) and the build passes with no mock in the bundle.
+
+**What changed:** (1) "Watch video" under an item wherever it appears: the shop grid, search results, the search box list, the Ask GO cart and the cart drawer. It opens one overlay with the item's name, a Close button and the player at 16:9 from youtube-nocookie.com. Escape, Close or a tap outside closes it and removes the frame. `vercel.json` adds `https://www.youtube-nocookie.com` to `frame-src` and nothing else. (2) The price filter is Under $250, $250 to $500, $500 to $1,000, Over $1,000. It was already in the Filters panel with other ranges (Under $200, $200 to $500); the ranges changed, and under 901px the four are now a row of buttons above the grid as well. A per-guest item is matched on its per-guest price. A "Price on request" item shows only while no range is ticked.
+
+**What we decided:** The player address is built from the id alone and only when it is 11 characters of letters, digits, "-" and "_"; anything else shows no link. Nothing is fetched from YouTube before the press (no thumbnail), so a visit that never plays a video never touches it. The video autoplays because the customer just asked for it. From the cart drawer the drawer closes first, because the drawer would otherwise take the taps. A boundary price sits in the lower range ($250 and $500 are "$250 to $500", $1,000 is "$500 to $1,000"). An old link's `u200` or `200-500` is ignored rather than showing nothing. On a phone the price pills are hidden since the pressed buttons already show the choice.
+
+**Checked / not checked:** Checked on the dev mocks at 390 and 1280: the link on the two items with a video and not on one with a bad id; the overlay playing a real YouTube video; Escape, Close and an outside tap; the link in the search list, the drawer and the Ask GO cart (an item Ask GO added carries it); each price range alone and two together; per-guest items under their per-guest price; on-request items only with no range; no sideways scroll. Not checked: the live header (the dev server does not apply `vercel.json`, so the `frame-src` change is first proven on the deployed site), and a real item with a video from the live admin.
+
+**What's next:** Anthony deploys, then pastes a YouTube link on one item in the admin and presses Watch video on the live site. If the frame stays blank there, the console will name the blocked host.
+
 ## 2026-12-08 · Block Y1 admin: YouTube video links on items
 
 Admin main a99cb9a (commit 7cbe2eb), deployed to Railway. Migration `20261208120000_item_youtube_video` applied: one empty column, `items.youtube_video_id`. No existing row changed.

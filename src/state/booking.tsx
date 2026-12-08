@@ -36,6 +36,9 @@ export interface DirectItem {
   /* The admin's customer-facing description (Block A7), shown under the
      name on the Ask GO cart rows and in the drawer; nothing when null. */
   description?: string | null
+  /* Block Y1: the item's YouTube video id (11 characters) or null. Read
+     through lib/video.ts, which treats anything else as no video. */
+  youtubeVideoId?: string | null
   /* The admin's photo (a URL or an inline data URL). Missing or null shows
      the photo plate instead. */
   photoUrl?: string | null

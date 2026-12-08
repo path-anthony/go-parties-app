@@ -1,3 +1,4 @@
+import { WatchVideo } from "@/components/go/WatchVideo"
 import { matchesSearch } from "@/lib/search"
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
@@ -72,10 +73,14 @@ export function SearchBox({ className = "" }: { className?: string }) {
             </button>
           ))}
           {items.map((i) => (
-            <button key={i.id} className="flex min-h-[44px] items-center justify-between gap-2 rounded-[7px] px-2.5 py-2 text-left text-sm text-charcoal hover:bg-cream" onClick={() => go(`/browse?q=${encodeURIComponent(i.name)}`)}>
-              <span className="min-w-0 truncate">{i.name}</span>
-              <small className="flex-none text-muted">{priceText(i.price, i.priceUnit)}</small>
-            </button>
+            <div key={i.id} className="flex items-center gap-1 rounded-[7px] hover:bg-cream">
+              <button className="flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 px-2.5 py-2 text-left text-sm text-charcoal" onClick={() => go(`/browse?q=${encodeURIComponent(i.name)}`)}>
+                <span className="min-w-0 truncate">{i.name}</span>
+                <small className="flex-none text-muted">{priceText(i.price, i.priceUnit)}</small>
+              </button>
+              {/* Block Y1: the video plays over the page; the list closes. */}
+              <WatchVideo item={i} className="flex-none px-2 text-[12.5px]" onOpen={() => setOpen(false)} />
+            </div>
           ))}
           {nothing && (
             <button

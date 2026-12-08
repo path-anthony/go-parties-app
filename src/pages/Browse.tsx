@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { AppShell } from "@/components/go/AppShell"
 import { AddonSheet } from "@/components/go/AddonSheet"
+import { WatchVideo } from "@/components/go/WatchVideo"
 import { ImagePlaceholder } from "@/components/go/ImagePlaceholder"
 import { groupsOf, needsConfig, type Picks } from "@/lib/addons"
 import { labelForIso } from "@/lib/availability"
@@ -35,12 +36,18 @@ import { fmt } from "@/data/catalog"
    cart; the price boxes skip it, and "Priced items only" (?priced=1, off
    by default) hides it. */
 
+/* Block Y1: the price filter's four boxes. An item is matched on the price
+   it shows: a per-guest item on its per-guest price, a per-hour item on its
+   hourly price. A boundary price sits in the lower box ($250 is "$250 to
+   $500", $500 is "$250 to $500", $1,000 is "$500 to $1,000"). An item with
+   no price ("Price on request") shows only while no box is ticked. */
 const PRICES: [string, string, (p: number) => boolean][] = [
-  ["u200", "Under $200", (p) => p < 200],
-  ["200-500", "$200 to $500", (p) => p >= 200 && p <= 500],
+  ["u250", "Under $250", (p) => p < 250],
+  ["250-500", "$250 to $500", (p) => p >= 250 && p <= 500],
   ["500-1000", "$500 to $1,000", (p) => p > 500 && p <= 1000],
   ["o1000", "Over $1,000", (p) => p > 1000],
 ]
+const PRICE_KEYS = new Set(PRICES.map(([k]) => k))
 const SORTS: [string, string][] = [
   ["featured", "Featured"],
   ["lo", "Price low to high"],
@@ -56,6 +63,7 @@ const toDirect = (i: PublicItem, picks?: Picks): DirectItem => ({
   priceUnit: i.priceUnit,
   description: i.description ?? null,
   photoUrl: i.photoUrl,
+  youtubeVideoId: i.youtubeVideoId ?? null,
   addonGroups: i.addonGroups,
   picks,
 })
@@ -75,7 +83,8 @@ export default function Browse() {
   const [configuring, setConfiguring] = useState<PublicItem | null>(null)
 
   const cats = list(params.get("cat"))
-  const prices = list(params.get("price"))
+  // A key this list does not know (an old link's "u200") is ignored.
+  const prices = list(params.get("price")).filter((k) => PRICE_KEYS.has(k))
   const free = params.get("free") === "1" && !!iso
   const priced = params.get("priced") === "1"
   // "pop" is the old spelling of featured and still works from a shared link.
@@ -157,11 +166,12 @@ export default function Browse() {
 
   const dayLabel = iso ? labelForIso(iso) : null
   const nFilters = cats.length + prices.length + (free ? 1 : 0) + (priced ? 1 : 0)
-  const pills: [string, () => void][] = [
+  const pills: ([string, () => void] | [string, () => void, boolean])[] = [
     ...(q ? [[`"${q}"`, () => update({ q: null })] as [string, () => void]] : []),
     ...cats.map((c) => [c, () => toggle("cat", c)] as [string, () => void]),
     ...(free ? [[`Free ${dayLabel}`, () => update({ free: null })] as [string, () => void]] : []),
-    ...prices.map((k) => [PRICES.find((p) => p[0] === k)?.[1] ?? k, () => toggle("price", k)] as [string, () => void]),
+    // On a phone the pressed price buttons above already say this.
+    ...prices.map((k) => [PRICES.find((p) => p[0] === k)?.[1] ?? k, () => toggle("price", k), true] as [string, () => void, boolean]),
     ...(priced ? [["Priced items only", () => update({ priced: null })] as [string, () => void]] : []),
   ]
 
@@ -237,10 +247,28 @@ export default function Browse() {
             </Button>
             {sortSelect("min-h-[44px] min-w-0 flex-1 rounded-[12px] border-[1.5px] border-line bg-white px-3 text-[14px] font-bold text-charcoal")}
           </div>
+          {/* Block Y1: the price filter in plain sight on a phone and tablet,
+              where the rest of the filters sit behind the Filters button
+              (the desktop sidebar already shows it). */}
+          <div role="group" aria-label="Price" className="mb-3 flex flex-wrap gap-2 min-[901px]:hidden">
+            {PRICES.map(([k, label]) => (
+              <button
+                key={k}
+                aria-pressed={prices.includes(k)}
+                className={cn(
+                  "min-h-[44px] rounded-full border-[1.5px] px-3.5 py-1.5 text-[13px] font-semibold min-[641px]:min-h-[36px]",
+                  prices.includes(k) ? "border-charcoal bg-charcoal text-white" : "border-line bg-white text-charcoal"
+                )}
+                onClick={() => toggle("price", k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {pills.length > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              {pills.map(([label, off]) => (
-                <button key={label} aria-label={`Remove ${label}`} className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-charcoal min-[641px]:min-h-[36px] py-1.5 pr-2.5 pl-3 text-[13px] font-semibold text-white" onClick={off}>
+              {pills.map(([label, off, wideOnly]) => (
+                <button key={label} aria-label={`Remove ${label}`} className={cn("min-h-[44px] items-center gap-2 rounded-full bg-charcoal min-[641px]:min-h-[36px] py-1.5 pr-2.5 pl-3 text-[13px] font-semibold text-white", wideOnly ? "hidden min-[901px]:inline-flex" : "inline-flex")} onClick={off}>
                   {label}
                   <span aria-hidden="true" className="text-[15px] leading-none opacity-75">×</span>
                 </button>
@@ -284,6 +312,7 @@ export default function Browse() {
                   <h3 className="text-[14px] leading-[1.25] font-bold text-charcoal">{item.name}</h3>
                   {item.description && <p className="line-clamp-2 text-[12px] leading-[1.35] text-charcoal-soft">{item.description}</p>}
                   {needsConfig(item) && <small className="text-[11px] text-muted">Options: {groupsOf(item).map((g) => g.name).join(", ")}</small>}
+                  <WatchVideo item={item} className="justify-self-start" />
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="min-w-0 text-[14px] font-extrabold text-charcoal">
                       {item.price !== null ? fmt(item.price) : PRICE_ON_REQUEST}
