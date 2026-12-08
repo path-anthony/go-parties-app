@@ -1,5 +1,16 @@
 # GO! Event Group · project log
 
+## 2026-12-08 · Block Y1 admin: YouTube video links on items
+
+Admin main a99cb9a (commit 7cbe2eb), deployed to Railway. Migration `20261208120000_item_youtube_video` applied: one empty column, `items.youtube_video_id`. No existing row changed.
+
+- Inventory > Items has an optional "YouTube video link" field. Help text: "Paste a YouTube link. It shows on the store under this item."
+- Accepted: `youtube.com/watch?v=`, `youtu.be/` and `youtube.com/shorts/` links. Only the video id is kept. Anything else is refused with one clear message and nothing is saved. Blank removes the video.
+- The store reads `youtubeVideoId` (11 characters, or null) on each item of `GET /api/items/public`. The same field is on the packages feed's item lines and on Ask GO's items.
+- Store side: `docs/S9-CONTRACT.md` section 26 in the admin repo, with example JSON and how to build the player address from the id.
+- Tests: `server/tests/y1Video.test.ts` (49: the accepted and refused links, then over HTTP), `src/itemVideo.test.tsx`. All 34 server suites and 21 front tests pass on a throwaway database.
+- No item has a video yet. Staff add them in the admin.
+
 ## 2026-11-19 · Block FIX1b admin: line prices for the store, and the retainer token
 
 Admin main 8c702f7 (commit fa6e123), deployed to Railway, no migration.
