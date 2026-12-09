@@ -1,5 +1,17 @@
 # GO! Event Group · project log
 
+## 2026-12-09 · Block M1 admin: customer list download
+
+Admin main 05c9330 (commit 6ee925b), deployed to Railway. No schema change; the export reads only.
+
+- Leads has a "Download contacts" button, shown to Owners only and refused to Staff by the server. It opens a small panel: All, Booked customers only, Leads not booked, the count in the file and how many were left out, then Download CSV.
+- The CSV starts with Mailchimp's import headers: `Email Address,First Name,Last Name,Phone Number,Source,Status,Occasion,Last event date,Created`.
+- One row per unique email, merged from store accounts, bookings and leads. People with no email are left out, and so is anyone on the do-not-text list (the only opt-out the app keeps; there is no email opt-out record). Both are counted on screen.
+- "Booked" means a booking that was not cancelled. "Leads not booked" is everyone else, including store accounts with no booking.
+- Each download is a line in Settings > Team > Recent changes: who, when, the filter and the counts. No name, email or phone goes in that line.
+- At launch, All held 66 contacts, with 37 left out for no email and 1 opted out. About 43 of the 66 look like test addresses (example domains, .test, ZZ). Remove or skip those before an import.
+- Tests: `server/tests/m1Contacts.test.ts` (12) and `src/downloadContacts.test.tsx`. All 35 server suites and 23 front tests pass on a throwaway database.
+
 ## 2026-12-08 (Block Y1 storefront, item videos and the price filter, merged to main, not deployed)
 
 **Where we are:** Items with a YouTube video (admin Block Y1, S9-CONTRACT section 26, admin main a99cb9a) show a "Watch video" link in the store, and the shop's price filter has the four ranges asked for and sits in plain sight on a phone. Branch `y1-video` merged to main. Nothing is deployed and no Vercel command was run. Types are clean, lint is at 11 warnings (baseline 12) and the build passes with no mock in the bundle.
