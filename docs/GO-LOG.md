@@ -1,5 +1,17 @@
 # GO! Event Group · project log
 
+## 2026-12-11 (Block AUDIT-LAUNCH, read only: Ask GO, delivery radius, Stripe go-live)
+
+**Where we are:** One document, `docs/LAUNCH-AUDIT.md` in the admin repo, read from both repos (admin main `9341fb6`, store main) and SELECT-only production queries in a read-only transaction. Nothing was changed. It opens with the build list in order, the owner's decisions and the worries.
+
+**Ask GO, found:** (1) Adding fails because the cart safety check from Block FIX1 (`server/askCart.ts`, `wantsCartChange`, applied at `server/routes/recommend.ts:396`) treats a question with no listed change verb as "keep the cart". "What about a photo booth?", "Could you put in some games?" and "Can you find a slide too?" are blocked, while "Remove the DJ" passes; the model's "added" wording is still sent. A wrong item id is dropped silently, and a chat ends after 10 messages. (2) It asks too little because the prompt says to go ready on three signals and not to ask about anything else (`recommend.ts:118-131`). (3) It is not age aware because items have no age or audience field; the admin reads "6 year old" as kids but uses that only for the suggestion buttons. 385 priced items reach the model and none is tagged; Bar and Cigar alone is 41. (4) No conversation is saved; a lead keeps only the customer's lines and the items, and only with contact details and a cart change.
+
+**Delivery radius, found:** the event place and point are on bookings and requests and are looked up at the tier call and the hold, before any payment. The rule fits as a second review reason in `decideTier` (tier 3, "outside-area", with the distance), so an outside order becomes a storefront request with no payment through the path that exists. The store must refresh the tier when the address is picked (`ItemWho.tsx:117` keeps the first answer). Two phone settings exist; the store shows "Phone on contracts" ("413.391.4635 (GO!DJ)") as plain text in most places.
+
+**Stripe, found:** still a key swap (Railway secret and webhook secret, Vercel publishable key and a store rebuild, a live-mode webhook endpoint). Every stored payment is test mode. 3 customers and 3 bookings hold test Stripe customer ids that would fail with live keys. Test bookings hold both Snow Cone Station units on Dec 19 and on Dec 25.
+
+**What's next:** the owner decides the keep list, the unmeasurable-address rule, the default phone, the age bands and the FAQ answers. Then the Ask GO fixes, the delivery radius, the clean slate and the Stripe swap on Dec 23.
+
 ## 2026-12-11 · Block BUG-ITEM admin: item window closes while editing
 
 Admin main 9341fb6 (commit e84cdbd), deployed to Railway. No server or data change.
