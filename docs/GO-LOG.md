@@ -1,5 +1,16 @@
 # GO! Event Group · project log
 
+## 2026-12-11 · Block BUG-ITEM admin: item window closes while editing
+
+Admin main 9341fb6 (commit e84cdbd), deployed to Railway. No server or data change.
+
+- Cause: every admin popup closed on a click of its dimmed backdrop. Pressing in a field and dragging out past the panel to select text ends on the backdrop, and the browser counts that as a click there, so the window closed and the edit was lost (fields save only when they are left). It got frequent after Block FIX1 (2026-11-17): "Maximum bookings per day" took the left column and pushed Price into the left column, right against the panel's edge.
+- Fix: one close rule in `src/lib/useDialogClose.tsx`. An outside click must be pressed and released outside the panel. Closing with unsaved changes (outside click, Escape, the X, Cancel) asks "You have unsaved changes. Discard them?" with Keep editing and Discard, in the page. Only the top popup answers Escape.
+- Same problem and same fix on every other editing popup: lead, booking, New booking, crew, gig, package, message template, bulk add, change password, two-step sign-in. The lead popup and the account dialogs also had no Escape before. The Ask GO panel and the phone menu were not affected (their backdrop sits beside the panel, not around it). Settings pages are pages, not popups.
+- Number fields (prices, quantities, guest counts) ignore the mouse wheel.
+- Also found: on a phone the item window's two columns ran off the right edge. It is one column there now.
+- Checked in a browser at laptop and phone widths; screenshots in the admin repo, `docs/bug-item/`. Tests: `src/dialogClose.test.tsx`; 32 front tests and the build pass.
+
 ## 2026-12-09 · Block M1 admin: customer list download
 
 Admin main 05c9330 (commit 6ee925b), deployed to Railway. No schema change; the export reads only.
