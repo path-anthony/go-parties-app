@@ -1,5 +1,22 @@
 # GO! Event Group · project log
 
+## 2026-12-17 · Block LAUNCH1 admin: Ask GO fixes and the delivery radius
+
+Admin main 7410431 (commit 026e2c4, with the launch audit 7f76639), deployed to Railway. Migration `20261217120000_launch1_audience_and_delivery_area` applied: new columns only, plus the pre-fill of the new item audience. Pricing, payments, Stripe and when a booking is Confirmed are unchanged.
+
+Ask GO
+- Adding works: only a logistics question (rain, delivery, setup, space, power, timing, payment, prices, policies) keeps the cart. "What about a photo booth?" adds it. When the admin undoes a change, the reply says the cart stayed the same; it never claims an add that did not happen.
+- Up to three follow-up questions before the first cart, one per turn, only about what is unknown (the guest of honor's age, guest count, budget, date, indoor or outdoor, yard surface). Conversations run to 30 messages.
+- New item field "Audience" (Inventory > Items): All ages, Kids, Teens and adults, Adults only (21+). A kids party never sees or gets an Adults only item; a child under 13 gets only Kids and All ages items. Pre-filled: Adults only 33 (31 that Ask GO sees: Bar and Cigar except soft drinks, coffee, cups, ice, tubs and bar furniture), Teens and adults 5 (axe throwing x2, casino, mechanical bull, billiards table), Kids 137 (bounce houses, most inflatables, kids-only games and entertainment), All ages 252.
+
+Delivery radius
+- Settings > Booking rules > Delivery area: radius 60 miles, measured from ZIP 06032, and the outside area message with {{phone}} filled from the company phone.
+- Straight line from the ZIP center to the event address as Google found it (never the home address, never coordinates the browser sends). 60.0 is inside.
+- Outside: the price check answers tier 3, reason `outside-area`, with the miles and the filled message; the hold makes a storefront request "Outside delivery area (N miles)" with no payment; My party requests show the message; the pay link refuses a store booking outside; Ask GO says it when the store sends an address; staff New booking only warns. Converting the request is the staff override.
+- A distance that cannot be measured books as normal, and staff get a "Delivery distance not checked" alert.
+- Store side: admin `docs/S9-CONTRACT.md` sections 27 (delivery area, example JSON) and 28 (Ask GO).
+- Tests: `server/tests/launch1.test.ts` (15). All 36 server suites and 32 front tests pass on a throwaway database.
+
 ## 2026-12-11 (Block AUDIT-LAUNCH, read only: Ask GO, delivery radius, Stripe go-live)
 
 **Where we are:** One document, `docs/LAUNCH-AUDIT.md` in the admin repo, read from both repos (admin main `9341fb6`, store main) and SELECT-only production queries in a read-only transaction. Nothing was changed. It opens with the build list in order, the owner's decisions and the worries.
