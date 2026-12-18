@@ -31,6 +31,20 @@ const ROWS: Array<Suggestion & { verified: VerifiedAddress | null }> = [
       addressLng: -72.8307,
     },
   },
+  /* Block LAUNCH2: an exact address far outside the delivery area (made
+     up, Miami Beach), so the mock admin answers outside. Type "Ocean". */
+  {
+    placeId: "mock-place-far",
+    mainText: "500 Ocean Drive",
+    secondaryText: "Miami Beach, FL, USA",
+    verified: {
+      placeId: "mock-place-far",
+      formattedAddress: "500 Ocean Dr, Miami Beach, FL 33139, USA",
+      components: { streetNumber: "500", route: "Ocean Drive", city: "Miami Beach", state: "FL", zip: "33139" },
+      addressLat: 25.7743,
+      addressLng: -80.1306,
+    },
+  },
   /* A full street address that the mock admin refuses (answers 400
      address-not-exact), to walk the red line and the cleared pick. */
   {

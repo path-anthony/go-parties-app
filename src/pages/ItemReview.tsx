@@ -11,6 +11,7 @@ import { showPhone } from "@/lib/phone"
 import { reviewLine } from "@/lib/review"
 import { useBooking } from "@/state/booking"
 import { useCustomer } from "@/state/customer"
+import { PhoneText } from "@/components/go/PhoneText"
 
 /* Direct item booking, sent to the team. The admin answered 202: the order
    is at or over its review amount (Block F2), so nothing was held and a
@@ -23,7 +24,12 @@ import { useCustomer } from "@/state/customer"
    will contact you within N business days." (N from the admin's 202), shows
    back what was sent (items, date, address, setup notes, guest count, phone
    and email), and links to the request in My party. The cart stays until
-   Done or until the customer goes to My party. */
+   Done or until the customer goes to My party.
+
+   Block LAUNCH2: an event outside the delivery area comes here too (the
+   admin's request answer with reason "outside-area"). The tag reads
+   "Waiting", the heading "We have your party." and the owner's message is
+   shown with the phone number tappable, in place of the review promise. */
 
 export default function ItemReview() {
   const navigate = useNavigate()
@@ -56,9 +62,15 @@ export default function ItemReview() {
   return (
     <AppShell>
       <Body className="text-center">
-        <span className="mx-auto mb-3.5 inline-block rounded-full bg-orange-tint px-3 py-1 text-[11px] font-bold tracking-[.14em] text-charcoal uppercase">In review</span>
-        <h1 className="text-hero text-charcoal">Our team takes it from here.</h1>
-        <p className="mt-2 text-body text-charcoal-soft">{reviewLine(responseDays)}</p>
+        <span className="mx-auto mb-3.5 inline-block rounded-full bg-orange-tint px-3 py-1 text-[11px] font-bold tracking-[.14em] text-charcoal uppercase">{review.outside ? "Waiting" : "In review"}</span>
+        <h1 className="text-hero text-charcoal">{review.outside ? "We have your party." : "Our team takes it from here."}</h1>
+        {review.outside ? (
+          <p className="mt-2 text-body text-charcoal-soft">
+            <PhoneText text={review.message} />
+          </p>
+        ) : (
+          <p className="mt-2 text-body text-charcoal-soft">{reviewLine(responseDays)}</p>
+        )}
         <p className="mt-5 text-left text-[10.5px] font-bold tracking-[.1em] text-taupe uppercase">What you sent</p>
         <div className="mt-1.5 rounded-[14px] border border-line bg-white px-4 py-3.5 text-left">
           {b.bundle && <b className="block text-sm text-charcoal">{b.bundle.name}</b>}

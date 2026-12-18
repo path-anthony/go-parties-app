@@ -1,3 +1,4 @@
+import { PhoneText } from "@/components/go/PhoneText"
 import { useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { GoLabel } from "@/components/go/GoLabel"
@@ -21,7 +22,7 @@ function Box({ id, what, when, step }: { id: string; what: string; when: string;
     <div id={id} className={cn("rounded-[14px] border px-4 py-3.5", quiet ? "border-line bg-white" : "border-charcoal bg-white")}>
       <GoLabel>Next step</GoLabel>
       <b className="mt-1.5 block text-[17px] leading-snug text-charcoal">{step.title}</b>
-      <p className="mt-0.5 text-body text-charcoal-soft">{step.line}</p>
+      <p className="mt-0.5 text-body text-charcoal-soft"><PhoneText text={step.line} /></p>
       <span className="mt-1.5 block text-small text-muted">
         {what}
         {when ? `, ${when}` : ""}

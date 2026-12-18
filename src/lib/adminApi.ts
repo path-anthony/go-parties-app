@@ -8,6 +8,7 @@ import { parseOffer, type PaymentOffer } from "@/lib/paymentApi"
 import { PHONE_HINT } from "@/lib/phone"
 import type { Tier } from "@/lib/tierApi"
 import { refusedItems } from "@/lib/refusals"
+import { OUTSIDE_FALLBACK, parseDeliveryArea } from "@/lib/deliveryArea"
 
 export const ADMIN_API = import.meta.env.VITE_ADMIN_API_URL || "http://localhost:3001"
 
@@ -135,6 +136,10 @@ export interface ReviewReceipt {
   /* Block F2: business days until a person makes contact. */
   responseDays: number | null
   message: string
+  /* Block LAUNCH2: the event is outside the delivery area. The message is
+     then the owner's ("It looks like you're outside of our delivery
+     radius... at (413) 391-4635?"), shown with the number tappable. */
+  outside: boolean
 }
 
 /* message is always fit to show: the admin's own words for a date that is
@@ -240,7 +245,9 @@ export async function bookDirect(input: {
     booking.payment = parseOffer(data.payment)
     return { ok: true, kind: "held", booking }
   }
-  if (res.status === 202 && data.reviewRequired === true && typeof data.designRequestId === "string") {
+  if (data.reviewRequired === true && typeof data.designRequestId === "string") {
+    const area = parseDeliveryArea(data.deliveryArea)
+    const outside = area?.outside === true || (Array.isArray(data.reasons) && data.reasons.includes("outside-area"))
     return {
       ok: true,
       kind: "review",
@@ -249,7 +256,8 @@ export async function bookDirect(input: {
         eventDate: typeof data.eventDate === "string" ? data.eventDate : input.eventDate,
         total: typeof data.total === "number" ? data.total : null,
         responseDays: typeof data.responseDays === "number" && data.responseDays > 0 ? data.responseDays : null,
-        message: typeof data.message === "string" && data.message ? data.message : REVIEW_FALLBACK,
+        message: outside ? (area?.message ?? (typeof data.message === "string" && data.message ? data.message : OUTSIDE_FALLBACK)) : typeof data.message === "string" && data.message ? data.message : REVIEW_FALLBACK,
+        outside,
       },
     }
   }

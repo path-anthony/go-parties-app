@@ -22,7 +22,9 @@ import type { ConciergeContext } from "@/lib/concierge"
 import { useToast } from "@/hooks/use-toast"
 import { ErrorNotice } from "@/components/go/ErrorNotice"
 import { useBooking, type DirectItem } from "@/state/booking"
-import { OPENER, useAsk, type CartSnapshot } from "@/state/ask"
+import { OPENER, useAsk, type AskOffer, type CartSnapshot } from "@/state/ask"
+import { OfferCards } from "@/components/go/OfferCards"
+import { tooManyText } from "@/lib/cartStore"
 import { fetchStarters, withCommas } from "@/lib/askSuggestions"
 import { cn } from "@/lib/utils"
 
@@ -130,6 +132,21 @@ export default function Ask() {
     ask.send(t)
   }
 
+  /* Block LAUNCH2: a tap on Add (or Add all) tells Ask GO, with the next
+     message, which offered items the customer wants. Nothing goes in the
+     cart here: the admin's reply returns the cart with them in it. The
+     cart's item limit is checked first, in plain words. */
+  const acceptOffer = (offer: AskOffer, ids: string[]) => {
+    const fresh = ids.filter((itemId) => !party.some((p) => p.id === itemId))
+    if (b.maxItems !== null && party.length + fresh.length > b.maxItems) {
+      toast({ title: tooManyText(b.maxItems) })
+      return
+    }
+    const names = offer.items.filter((i) => ids.includes(i.id)).map((i) => i.name)
+    const text = offer.kind === "single" ? "Yes, add it" : ids.length === offer.items.length && ids.length > 1 ? "Add all of these" : names.length === 1 ? `Add the ${names[0]}` : `Add ${names.join(", ")}`
+    void ask.send(text, { accept: ids })
+  }
+
   const book = () => {
     if (bookable.length === 0) return
     if (needsGuests(party, b.bundle, b.guestCount) || b.guestBad) {
@@ -218,6 +235,17 @@ export default function Ask() {
           {ask.messages.map((m, i) => (
             <div key={i} className="grid gap-2.5">
               <div className={cn(bubble, m.role === "user" ? "justify-self-end border border-orange bg-orange-tint text-charcoal" : "border border-line bg-white text-charcoal")}>{m.content}</div>
+              {m.offer && !changeFor && (
+                <OfferCards
+                  offer={m.offer}
+                  active={ask.latestOffer?.id === m.offer.id && !ask.loading}
+                  inCart={(itemId) => party.some((p) => p.id === itemId)}
+                  adding={ask.latestOffer?.id === m.offer.id ? ask.pendingAccept : []}
+                  declined={ask.declinedOffers.includes(m.offer.id)}
+                  onAdd={(ids) => acceptOffer(m.offer!, ids)}
+                  onDecline={() => ask.send("No thanks", { decline: true })}
+                />
+              )}
               {m.cart && summary(m.cart)}
             </div>
           ))}

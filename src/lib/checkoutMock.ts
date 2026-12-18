@@ -6,6 +6,7 @@ import { MOCK_SECRET } from "@/lib/paymentMockState"
 import { sessionIdOf } from "@/lib/paymentApi"
 import type { TierInfo, TierInput, TierResult } from "@/lib/tierApi"
 import type { PublicSettings } from "@/lib/settings"
+import type { DeliveryArea } from "@/lib/deliveryArea"
 import { isPerGuestUnit } from "@/lib/pricing"
 import { refusedItems } from "@/lib/refusals"
 
@@ -59,7 +60,12 @@ const quoteDocument = () => ({
 })
 
 function tierFor(scenario: string, input: TierInput): TierInfo {
-  const base = { reasons: [] as string[], lines: [], guestCount: null, policy: null, contract: null, quoteExpiresAt: endOfDayEastern(), responseDays: null }
+  const area = areaFor(input.placeId ?? null, input.address ?? null)
+  if (area?.outside) {
+    const priced = priceMock(input.itemIds, input.quantities ?? null, input.guestCount ?? null)
+    return { reasons: ["outside-area"], lines: priced.lines, guestCount: input.guestCount ?? null, policy: null, contract: null, quoteExpiresAt: null, tier: 3, total: priced.total, retainerPercent: 30, retainerAmount: null, responseDays: 3, deliveryArea: area }
+  }
+  const base = { reasons: [] as string[], lines: [], guestCount: null, policy: null, contract: null, quoteExpiresAt: endOfDayEastern(), responseDays: null, deliveryArea: area }
   if (scenario === "tier3") return { ...base, tier: 3, reasons: ["threshold"], total: 18400, retainerPercent: 30, retainerAmount: 5520, responseDays: 3 }
   if (scenario.startsWith("tier2") && !(scenario === "tier2-retier" && retiered)) {
     return {
@@ -98,6 +104,19 @@ function cartRefusal(ids: string[], guests: number | null | undefined): { reason
   return null
 }
 const MAX_ITEMS = 40
+
+/* Block LAUNCH2 (S9-CONTRACT section 27): the delivery area as the mock
+   admin decides it, from the EVENT address only. The far fixture (Miami
+   Beach, "mock-place-far", or typed text naming Miami or FL) is outside;
+   any other address is inside; no address means no answer. */
+export const OUTSIDE_MESSAGE = "It looks like you're outside of our delivery radius, but we have your party and would love to connect you with one of our partners in your area. Can you please reach out to us at (860) 555-0100?"
+export function areaFor(placeId: string | null, address: string | null): DeliveryArea | null {
+  if (!placeId && !address) return null
+  const far = placeId === "mock-place-far" || /miami|, fl\b/i.test(address ?? "")
+  return far
+    ? { status: "outside", outside: true, miles: 1212, radiusMiles: 60, message: OUTSIDE_MESSAGE }
+    : { status: "inside", outside: false, miles: 6, radiusMiles: 60, message: null }
+}
 
 /* Block A8: the per-guest package's rule, as the admin's packagePrice states it. */
 const PER_GUEST_ID = "pkg-perguest"
@@ -164,7 +183,14 @@ export async function mockHold(input: { quantities?: Record<string, number> | nu
     message: "Your cart or the contract changed. Please read it again.",
   })
   if (scenario === "tier3") {
-    return { ok: true, kind: "review", review: { designRequestId: "dr_mock", eventDate: input.eventDate, total: 18400, responseDays: 3, message: "This one goes to our team first." } }
+    return { ok: true, kind: "review", review: { designRequestId: "dr_mock", eventDate: input.eventDate, total: 18400, responseDays: 3, message: "This one goes to our team first.", outside: false } }
+  }
+  // Block LAUNCH2: an event outside the delivery area is a request, never a
+  // booking, and nothing is paid. Only the event's place decides it.
+  const eventArea = areaFor(placeId, input.address)
+  console.debug("mock hold area", JSON.stringify({ placeId, area: eventArea?.status ?? null, homeAddress: input.homeAddress ?? null }))
+  if (eventArea?.outside) {
+    return { ok: true, kind: "review", review: { designRequestId: "dr_mock_outside", eventDate: input.eventDate, total: priceMock(input.itemIds, input.quantities ?? null, input.guestCount ?? null).total, responseDays: 3, message: OUTSIDE_MESSAGE, outside: true } }
   }
   if (scenario === "tier1-account" && !refusedOnce) {
     refusedOnce = true
