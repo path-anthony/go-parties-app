@@ -8,6 +8,7 @@ import { Letterhead } from "@/components/go/Letterhead"
 import { MetaCard } from "@/components/go/MetaCard"
 import { PAYMENT_SOON, PAYMENT_SOON_BALANCE, PaymentForm } from "@/components/go/PaymentForm"
 import { usePrivateLink } from "@/hooks/use-private-link"
+import { PhoneText } from "@/components/go/PhoneText"
 import { longDay, shortDay } from "@/lib/nextStep"
 import { payLinkApi, type PayLoad, type PayView } from "@/lib/payLinkApi"
 import { waitForPayment, type PaymentOffer } from "@/lib/paymentApi"
@@ -302,7 +303,12 @@ export default function Pay() {
       )}
       {(v.policyAccepted || recorded) && v.policyRequired && <p className="mt-3 text-small text-muted">Rental policy accepted.</p>}
 
-      {error && <ErrorNotice className="mt-4">{error}</ErrorNotice>}
+      {/* Block LAUNCH2: the admin's outside-area refusal names the phone; it is tappable. */}
+      {error && (
+        <ErrorNotice className="mt-4">
+          <PhoneText text={error} linkClassName="text-error" />
+        </ErrorNotice>
+      )}
 
       <div className="mt-4">
         {(phase === "view" || phase === "starting") && (

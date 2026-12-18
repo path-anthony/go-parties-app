@@ -2,6 +2,7 @@ import { parseGoDocument, type GoDocument } from "@/components/go/contract/types
 import { ADMIN_API } from "@/lib/adminApi"
 import { mockMode } from "@/lib/mock"
 import { refusedItems } from "@/lib/refusals"
+import { parseDeliveryArea, type DeliveryArea } from "@/lib/deliveryArea"
 
 /* The tier decision for a cart: which agreement the booking needs. The admin
    alone knows the thresholds (they are not public), so the storefront asks
@@ -48,6 +49,10 @@ export interface TierInfo {
   quoteExpiresAt: string | null
   /* Tier 3 only (Block F2): business days until a person makes contact. */
   responseDays: number | null
+  /* Block LAUNCH2: whether the event address is inside the delivery area;
+     null when no address went with the check. Outside is tier 3 with
+     reason "outside-area": a request, no payment. */
+  deliveryArea: DeliveryArea | null
 }
 
 export interface TierInput {
@@ -109,6 +114,7 @@ export function parseTier(data: unknown): TierInfo | null {
     contract: tier === 2 && document && quoteId && contentHash ? { quoteId, contentHash, termsVersion: num(c?.termsVersion), format: "go-v2", document } : null,
     quoteExpiresAt: str(d.quoteExpiresAt),
     responseDays: tier === 3 ? num(d.responseDays) : null,
+    deliveryArea: parseDeliveryArea(d.deliveryArea),
   }
 }
 
@@ -164,3 +170,6 @@ export async function fetchTier(input: TierInput, signal?: AbortSignal): Promise
 
 /* The quote the hold must match: tier 2 only. */
 export const quoteOf = (t: TierInfo | null) => (t && t.tier === 2 ? t.contract : null)
+
+/* Block LAUNCH2: the event is outside the delivery area. */
+export const isOutside = (t: TierInfo | null) => !!t && (t.deliveryArea?.outside === true || t.reasons.includes("outside-area"))

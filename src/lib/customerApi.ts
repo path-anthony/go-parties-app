@@ -126,10 +126,16 @@ export interface CustomerRequest {
   guestCount: number | null
   /* The package's name, or null (the admin sends the name alone). */
   package: string | null
-  items: Array<{ name: string; quantity: number }>
+  /* perGuest (FIX1b): quantity is then the guest count. */
+  items: Array<{ name: string; quantity: number; perGuest?: boolean }>
   addons: Array<{ itemName: string; groupName: string; addonName: string }>
   /* The admin's sentence while the request is waiting, else null. */
   promise: string | null
+  /* Block LAUNCH2: the event is outside the delivery area. The owner's
+     message (with the phone) replaces the usual promise. */
+  outsideArea: boolean
+  deliveryMiles: number | null
+  outsideAreaMessage: string | null
 }
 
 export interface CustomerRequests {
@@ -151,7 +157,7 @@ export function parseRequests(data: unknown): CustomerRequests {
     if (typeof r.id !== "string" || (status !== "received" && status !== "being-reviewed" && status !== "booked" && status !== "closed")) return []
     const items = (Array.isArray(r.items) ? r.items : []).flatMap((i) => {
       const o = i as Record<string, unknown>
-      return typeof o.name === "string" ? [{ name: o.name, quantity: typeof o.quantity === "number" && o.quantity > 0 ? o.quantity : 1 }] : []
+      return typeof o.name === "string" ? [{ name: o.name, quantity: typeof o.quantity === "number" && o.quantity > 0 ? o.quantity : 1, perGuest: o.perGuest === true }] : []
     })
     const addons = (Array.isArray(r.addons) ? r.addons : []).flatMap((a) => {
       const o = a as Record<string, unknown>
@@ -175,6 +181,9 @@ export function parseRequests(data: unknown): CustomerRequests {
         items,
         addons,
         promise: text(r.promise),
+        outsideArea: r.outsideArea === true,
+        deliveryMiles: typeof r.deliveryMiles === "number" ? r.deliveryMiles : null,
+        outsideAreaMessage: text(r.outsideAreaMessage),
       },
     ]
   })

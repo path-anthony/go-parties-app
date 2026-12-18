@@ -10,6 +10,19 @@ import { sessionIdOf, type PaymentOffer } from "@/lib/paymentApi"
    fixtures in memory. Nothing here touches the admin. */
 
 const CUSTOMER = { id: "cus_mock", name: "Jordan Sample", phone: "8605550142", email: "jordan.sample@example.com", homeAddress: "14 Maple Ln, Avon, CT 06001, USA", createdAt: "2026-09-01T12:00:00.000Z" }
+/* Block LAUNCH2: ?home=far signs the mock customer in with a home far away
+   (Miami Beach), to show that only the EVENT address decides the delivery
+   area; ?home=local puts it back. */
+const OUTSIDE_TEXT = "It looks like you're outside of our delivery radius, but we have your party and would love to connect you with one of our partners in your area. Can you please reach out to us at (860) 555-0100?"
+const farHome = (): boolean => {
+  try {
+    const q = new URLSearchParams(window.location.search).get("home")
+    if (q) sessionStorage.setItem("go-mock-home", q)
+    return sessionStorage.getItem("go-mock-home") === "far"
+  } catch {
+    return false
+  }
+}
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10) + "T00:00:00.000Z"
 const unit = (itemName: string, i = 1) => ({ unitId: `u${i}`, unitLabel: `Unit #${i}`, itemId: `it-${itemName.toLowerCase().replace(/\W+/g, "-")}`, itemName })
@@ -230,7 +243,7 @@ const wait = () => new Promise((r) => setTimeout(r, 250))
 
 export async function mockMe(): Promise<ApiResult<{ customer: typeof CUSTOMER }>> {
   await wait()
-  return { ok: true, data: { customer: CUSTOMER } }
+  return { ok: true, data: { customer: farHome() ? { ...CUSTOMER, homeAddress: "500 Ocean Dr, Miami Beach, FL 33139, USA" } : CUSTOMER } }
 }
 
 /* A mock session the Simulate button marked paid settles the fixture the next
@@ -312,10 +325,12 @@ export async function mockRequests(): Promise<ApiResult<CustomerRequests>> {
       responseDays: 3,
       promise: PROMISE,
       requests: [
-        { id: "dr-received", status: "received", statusLabel: "Received", bookingId: null, createdAt: day(-1), eventDate: day(120).slice(0, 10), eventTime: "4 PM", occasion: "Reception only", address: "14 Maple Ln, Avon, CT 06001, USA", mapsUrl: maps, setupNotes: "Backyard, gate on the left", guestCount: 120, package: null, items: [{ name: "Grand Tent", quantity: 1 }, { name: "Round Tables", quantity: 12 }], addons: [{ itemName: "Grand Tent", groupName: "Sides", addonName: "With walls" }], promise: PROMISE },
-        { id: "dr-reviewing", status: "being-reviewed", statusLabel: "Being reviewed", bookingId: null, createdAt: day(-4), eventDate: day(150).slice(0, 10), eventTime: null, occasion: "Wedding", address: "228 Ridge Rd, Avon, CT 06001, USA", mapsUrl: null, setupNotes: null, guestCount: null, package: "Dream Wedding Package", items: [{ name: "Wedding Film, Dream", quantity: 1 }], addons: [], promise: null },
-        { id: "dr-booked", status: "booked", statusLabel: "Turned into a booking", bookingId: "bk-held", createdAt: day(-9), eventDate: day(30).slice(0, 10), eventTime: "2 PM", occasion: "Birthday", address: "9 Elm St, Farmington", mapsUrl: null, setupNotes: null, guestCount: 40, package: null, items: [{ name: "Test Gladiator Bounce House", quantity: 1 }], addons: [], promise: null },
-        { id: "dr-closed", status: "closed", statusLabel: "Closed", bookingId: null, createdAt: day(-20), eventDate: day(10).slice(0, 10), eventTime: null, occasion: null, address: null, mapsUrl: null, setupNotes: null, guestCount: null, package: null, items: [{ name: "Snow Cone Station", quantity: 2 }], addons: [], promise: null },
+        // Block LAUNCH2: an event outside the delivery area, waiting on staff.
+        { id: "dr-outside", status: "received", statusLabel: "Received", bookingId: null, createdAt: day(-1), eventDate: day(60).slice(0, 10), eventTime: "1 PM", occasion: "Birthday", address: "500 Ocean Dr, Miami Beach, FL 33139, USA", mapsUrl: null, setupNotes: "Pool deck, side gate", guestCount: 30, package: null, items: [{ name: "Test Gladiator Bounce House", quantity: 1 }, { name: "Mediterranean Spread", quantity: 30, perGuest: true }, { name: "Gold Chiavari Chair", quantity: 12 }], addons: [], promise: PROMISE, outsideArea: true, deliveryMiles: 1212, outsideAreaMessage: OUTSIDE_TEXT },
+        { id: "dr-received", status: "received", statusLabel: "Received", bookingId: null, createdAt: day(-1), eventDate: day(120).slice(0, 10), eventTime: "4 PM", occasion: "Reception only", address: "14 Maple Ln, Avon, CT 06001, USA", mapsUrl: maps, setupNotes: "Backyard, gate on the left", guestCount: 120, package: null, items: [{ name: "Grand Tent", quantity: 1 }, { name: "Round Tables", quantity: 12 }], addons: [{ itemName: "Grand Tent", groupName: "Sides", addonName: "With walls" }], promise: PROMISE, outsideArea: false, deliveryMiles: 6, outsideAreaMessage: null },
+        { id: "dr-reviewing", status: "being-reviewed", statusLabel: "Being reviewed", bookingId: null, createdAt: day(-4), eventDate: day(150).slice(0, 10), eventTime: null, occasion: "Wedding", address: "228 Ridge Rd, Avon, CT 06001, USA", mapsUrl: null, setupNotes: null, guestCount: null, package: "Dream Wedding Package", items: [{ name: "Wedding Film, Dream", quantity: 1 }], addons: [], promise: null, outsideArea: false, deliveryMiles: null, outsideAreaMessage: null },
+        { id: "dr-booked", status: "booked", statusLabel: "Turned into a booking", bookingId: "bk-held", createdAt: day(-9), eventDate: day(30).slice(0, 10), eventTime: "2 PM", occasion: "Birthday", address: "9 Elm St, Farmington", mapsUrl: null, setupNotes: null, guestCount: 40, package: null, items: [{ name: "Test Gladiator Bounce House", quantity: 1 }], addons: [], promise: null, outsideArea: false, deliveryMiles: null, outsideAreaMessage: null },
+        { id: "dr-closed", status: "closed", statusLabel: "Closed", bookingId: null, createdAt: day(-20), eventDate: day(10).slice(0, 10), eventTime: null, occasion: null, address: null, mapsUrl: null, setupNotes: null, guestCount: null, package: null, items: [{ name: "Snow Cone Station", quantity: 2 }], addons: [], promise: null, outsideArea: false, deliveryMiles: null, outsideAreaMessage: null },
       ],
     },
   }

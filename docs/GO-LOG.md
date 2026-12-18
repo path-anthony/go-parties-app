@@ -1,5 +1,19 @@
 # GO! Event Group · project log
 
+## 2026-12-18 (Block LAUNCH2 storefront, Ask GO offers and the delivery radius, merged to main, not deployed)
+
+**Where we are:** The store reads the admin's LAUNCH1 and LAUNCH2 answers (S9-CONTRACT sections 27 to 29, admin main 8148973). Branch `launch2` merged to main. Nothing is deployed and no Vercel command was run. Types are clean, lint is at 11 warnings (baseline 11) and the build passes with no mock in the bundle.
+
+**Ask GO:** a reply's `offer` shows as cards under it: photo (or the grey plate), name, price and unit, Ask GO's reason and Add; a lineup is a compact list with Add on each line and "Add all"; the admin's question sits above and "No thanks" under. Add sends `offer: { id, accept: [ids] }` with the next message, No thanks sends `decline: true`, and every typed message sends `offer: { id }` while that offer is the latest, so a typed yes or pick is read by the admin. Nothing is added from a tap; the card reads "Added" once the cart the reply returns has the item. An unclear answer keeps the same offer and moves its cards under the new question. `eventDate` goes with each message once the party date is known. Removes and plain adds from the admin apply as before.
+
+**Delivery radius:** the Event details screen now always takes the newest price check (the audit's `if (!b.tier)` bug in `ItemWho.tsx`), checks the event address whether typed or copied from home, and drops an answer about an address that was changed. Outside: the owner's message under the address with the phone tappable, no retainer or balance lines, the button "Send my party request", then "We have your party." with the same message. My party shows the request as "Waiting" with the full party, the message and the phone, and the Next step box says "We have your party". A pay link refused `outside-area` shows its sentence with the phone tappable. Only the event address decides; a far home address with a local event pays as normal.
+
+**What we decided:** the cards buttons are charcoal, so the one orange stays on the page's own main action. A tap sends words with the answer ("Yes, add it", "Add the Uplighting", "Add all of these"), so the chat reads naturally and the admin has text to answer. Older offers keep their cards but lose their buttons. The cart's item limit is checked before a tap is sent. The outside message is the admin's, never retyped; a fallback line exists only for an answer with no message. The agreement box still shows on the outside path, because the admin's hold asks for it on requests too.
+
+**Checked / not checked:** Checked on the dev mocks at 390 and 1280: a single offer added by a tap, declined (and a new offer), added by typing "yes"; a choice of 4 with a typed "yes" answered "which one" and then one added by a tap; a lineup with Add all; the body of each send (`offer` with `accept`, `decline` or just the id; `eventDate`); an event inside going to payment; an event outside going to the request and its confirmation; changing the address from inside to outside and back on one page; a far home with a local event going to payment; My party with an outside request. Not checked: the live admin (localhost is refused by CORS), a real signed offer id, a real Google address outside the radius.
+
+**What's next:** Anthony deploys. On the live site: ask Ask GO for something, tap Add, then type "no" to the next offer; then check out a test cart to an address beyond 60 miles and one inside.
+
 ## 2026-12-18 · Block LAUNCH2 admin: Ask GO suggests, the customer decides
 
 Admin main 8148973 (commit 73b42db), deployed to Railway. No migration. Pricing, payments, the delivery radius and the Audience rules are unchanged.

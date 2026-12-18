@@ -79,7 +79,59 @@ interface AskApiResponse {
   suggestConcierge?: boolean
   /* Block G1: tappable replies for the customer's next message. */
   suggestions?: string[]
+  /* Block LAUNCH2: what Ask GO suggests (never added on its own), and what
+     the admin read about the previous offer. */
+  offer?: unknown
+  offerAnswer?: unknown
+  added?: string[]
 }
+
+/* Block LAUNCH2 (S9-CONTRACT section 29). Ask GO suggests and the customer
+   decides. An offer is up to 4 items (single, choice) or a first lineup of up
+   to 20, each with a reason. The store never adds an offered item itself: a
+   tap on Add sends the answer back with the next message, and only the cart
+   the admin returns goes in. */
+export interface OfferItem {
+  id: string
+  name: string
+  price: number | null
+  priceUnit: string | null
+  photoUrl: string | null
+  reason: string
+}
+export interface AskOffer {
+  /* Signed by the admin; sent back with the next message while it is the latest. */
+  id: string
+  kind: "single" | "choice" | "lineup"
+  question: string
+  items: OfferItem[]
+  total: number | null
+}
+export type OfferAnswer = "accepted" | "declined" | "unclear" | null
+
+const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim() : null)
+const numOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null)
+
+function parseOffer(v: unknown): AskOffer | null {
+  const o = v as Record<string, unknown> | null | undefined
+  if (!o || typeof o !== "object") return null
+  const id = str(o.id)
+  const kind = o.kind === "single" || o.kind === "choice" || o.kind === "lineup" ? o.kind : null
+  if (!id || !kind) return null
+  const items = (Array.isArray(o.items) ? o.items : []).flatMap((x): OfferItem[] => {
+    const i = x as Record<string, unknown>
+    const itemId = str(i?.id)
+    const name = str(i?.name)
+    if (!itemId || !name) return []
+    return [{ id: itemId, name, price: numOrNull(i.price), priceUnit: str(i.priceUnit), photoUrl: str(i.photoUrl), reason: str(i.reason) ?? "" }]
+  }).slice(0, kind === "lineup" ? 20 : 4)
+  if (items.length === 0) return null
+  const question = str(o.question) ?? (kind === "single" ? "Want me to add it?" : kind === "choice" ? "Would any of these work for your party?" : "Want me to add these to your cart?")
+  return { id, kind, question, items, total: numOrNull(o.total) }
+}
+
+/* What a tap on the cards sends with the next message. */
+export type OfferReply = { accept: string[] } | { decline: true }
 
 export const OPENER = "Tell me the party. I'll build it."
 const FAILED = "That didn't go through. Try again, or text us."
@@ -94,7 +146,15 @@ export interface CartSnapshot {
 }
 
 interface AskState {
-  messages: (ChatMessage & { cart?: CartSnapshot })[]
+  /* An assistant message may carry the offer it made (shown as cards). */
+  messages: (ChatMessage & { cart?: CartSnapshot; offer?: AskOffer })[]
+  /* Block LAUNCH2: the latest offer, sent back as `offer: { id }` with
+     every message while it is the latest; null once answered or dropped. */
+  latestOffer: AskOffer | null
+  /* Offers the customer said no to, by id, so their cards read so. */
+  declinedOffers: string[]
+  /* The items a tap is adding right now (between the tap and the reply). */
+  pendingAccept: string[]
   loading: boolean
   error: string | null
   /* True once a reply has changed the cart at least once. */
@@ -119,7 +179,7 @@ interface AskApi extends AskState {
   party: DirectItem[]
   /* Open Ask GO on its page; with text, send it as the first message. */
   start: (text?: string) => void
-  send: (text: string) => Promise<void>
+  send: (text: string, reply?: OfferReply) => Promise<void>
   setHp: (v: string) => void
   swap: (index: number, item: DirectItem) => void
   remove: (index: number) => void
@@ -127,7 +187,7 @@ interface AskApi extends AskState {
   reset: () => void
 }
 
-const INITIAL: AskState = { messages: [], loading: false, error: null, ready: false, suggestConcierge: false, suggestions: [], occasion: null, updated: false, startedAt: 0, hp: "" }
+const INITIAL: AskState = { messages: [], latestOffer: null, declinedOffers: [], pendingAccept: [], loading: false, error: null, ready: false, suggestConcierge: false, suggestions: [], occasion: null, updated: false, startedAt: 0, hp: "" }
 
 const Ctx = createContext<AskApi | null>(null)
 
@@ -168,17 +228,23 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   })
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, reply?: OfferReply) => {
       const t = text.trim()
       const cur = ref.current
       if (!t || cur.loading) return
+      // Block LAUNCH2: the latest offer goes back with every message, with
+      // the customer's tap when there was one; a typed "yes" or "the second
+      // one" is read by the admin from the words.
+      const sentOffer = cur.latestOffer
+      const offerBody = sentOffer ? { id: sentOffer.id, ...(reply ?? {}) } : null
+      const accepting = reply && "accept" in reply ? reply.accept : []
       const book = bRef.current
       // Block FIX1: a new conversation forgets the occasion remembered from
       // an earlier screen, so a stale one is never sent (BUGS-AUDIT item 5).
       if (cur.messages.length === 0) book.forgetOccasion()
       const started = cur.messages.length === 0 ? Date.now() : cur.startedAt
       const next: AskState["messages"] = [...cur.messages, { role: "user", content: t }]
-      setS((p) => ({ ...p, messages: next, startedAt: started, loading: true, error: null, suggestions: [] }))
+      setS((p) => ({ ...p, messages: next, startedAt: started, loading: true, error: null, suggestions: [], pendingAccept: accepting }))
       try {
         // Block S9b: who is asking, when the customer is signed in or gave it.
         const who = { ...contactFrom(customer, { name: contactName, email, phone }), ...contactInChat(next) }
@@ -190,6 +256,10 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
           // Block FIX1: the cart the customer has now, and the guest count.
           cart: cartForAsk(cart),
           ...(book.guestCount ? { guestCount: book.guestCount } : {}),
+          // Block LAUNCH2: the answer to the latest offer, and the party date
+          // once it is known, so only items free that day are offered.
+          ...(offerBody ? { offer: offerBody } : {}),
+          ...(book.itemDate && !book.placed ? { eventDate: book.itemDate } : {}),
           hpField: cur.hp,
           formStartedAt: started,
           ...who,
@@ -229,17 +299,28 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             guestCountNeeded: data.guestCountNeeded === true || local.partial,
           }
         }
+        const offer = parseOffer(data.offer)
+        const answer: OfferAnswer = data.offerAnswer === "accepted" || data.offerAnswer === "declined" || data.offerAnswer === "unclear" ? data.offerAnswer : null
+        const declined = sentOffer && (answer === "declined" || (reply && "decline" in reply && offer?.id !== sentOffer.id)) ? sentOffer.id : null
         setS((p) => ({
           ...p,
           loading: false,
+          pendingAccept: [],
+          latestOffer: offer,
+          declinedOffers: declined && !p.declinedOffers.includes(declined) ? [...p.declinedOffers, declined] : p.declinedOffers,
           suggestions: cleanSuggestions(data.suggestions),
           occasion: typeof data.occasion === "string" && data.occasion.trim() ? data.occasion.trim() : p.occasion,
-          messages: [...p.messages, { role: "assistant", content: data.message, changed: changes, ...(snapshot ? { cart: snapshot } : {}) }],
+          // The same offer asked again (an unclear answer) moves its cards to
+          // the new reply, so they show once, under the latest question.
+          messages: [
+            ...p.messages.map((m) => (offer && m.offer?.id === offer.id ? { ...m, offer: undefined } : m)),
+            { role: "assistant", content: data.message, changed: changes, ...(snapshot ? { cart: snapshot } : {}), ...(offer ? { offer } : {}) },
+          ],
           ...(changes ? { ready: true, updated: true } : {}),
           suggestConcierge: data.suggestConcierge === true ? true : p.suggestConcierge,
         }))
       } catch {
-        setS((p) => ({ ...p, loading: false, error: FAILED }))
+        setS((p) => ({ ...p, loading: false, error: FAILED, pendingAccept: [] }))
       }
     },
     [customer, contactName, email, phone]

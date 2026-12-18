@@ -5,6 +5,8 @@ import { labelForIso } from "@/lib/availability"
 import type { CustomerRequest, RequestStatus } from "@/lib/customerApi"
 import { safeMapsUrl } from "@/lib/maps"
 import { promiseLine } from "@/lib/review"
+import { PhoneText } from "@/components/go/PhoneText"
+import { OUTSIDE_FALLBACK } from "@/lib/deliveryArea"
 
 /* Block S9a. "Requests" on My party: what the customer sent that went to
    staff review (GET /api/customer/requests, Block F2), newest first. Each
@@ -12,7 +14,14 @@ import { promiseLine } from "@/lib/review"
    where it stands in plain words, one of four. There is no dollar anywhere
    on a request: where review starts nothing is due. A request that became a
    booking links to that booking's card further down the page. Staff notes
-   and the reason a request was closed never reach the storefront. */
+   and the reason a request was closed never reach the storefront.
+
+   Block LAUNCH2: a request whose event is outside the delivery area reads
+   "Waiting" and shows the owner's message with the phone tappable, in place
+   of the review promise, with the full party as sent. A per-guest line
+   reads "for 100 guests" (FIX1b sends the guest count as its quantity). */
+
+const waitingOutside = (r: CustomerRequest) => r.outsideArea && (r.status === "received" || r.status === "being-reviewed")
 
 const STATUS: Record<RequestStatus, { label: string; line: (promise: string | null, days: number | null, phone: string | null) => string }> = {
   received: {
@@ -45,7 +54,7 @@ function RequestCard({ request, days, phone }: { request: CustomerRequest; days:
           {request.package && <b className="block text-sm text-charcoal">{request.package}</b>}
           {request.items.map((i) => (
             <span key={i.name} className={request.package ? "block text-small text-charcoal-soft" : "block text-sm font-bold text-charcoal"}>
-              {i.quantity > 1 ? `${i.name} x ${i.quantity}` : i.name}
+              {i.perGuest ? `${i.name} for ${i.quantity} guests` : i.quantity > 1 ? `${i.name} x ${i.quantity}` : i.name}
             </span>
           ))}
           {request.addons.map((a) => (
@@ -59,9 +68,17 @@ function RequestCard({ request, days, phone }: { request: CustomerRequest; days:
           {request.address && <span className="block text-small text-muted">{request.address}</span>}
           {request.setupNotes && <span className="block text-small text-muted">Setup: {request.setupNotes}</span>}
         </div>
-        <span className="flex-none text-[11.5px] font-bold text-muted">{request.statusLabel || view.label}</span>
+        <span className={waitingOutside(request) ? "flex-none rounded-full bg-orange-tint px-2.5 py-0.5 text-[11.5px] font-bold text-charcoal" : "flex-none text-[11.5px] font-bold text-muted"}>
+          {waitingOutside(request) ? "Waiting" : request.statusLabel || view.label}
+        </span>
       </div>
-      <p className="mt-2 text-small text-charcoal-soft">{view.line(request.promise, days, phone)}</p>
+      {waitingOutside(request) ? (
+        <p className="mt-2 text-small text-charcoal">
+          <PhoneText text={request.outsideAreaMessage ?? OUTSIDE_FALLBACK} />
+        </p>
+      ) : (
+        <p className="mt-2 text-small text-charcoal-soft">{view.line(request.promise, days, phone)}</p>
+      )}
       {mapsHref && <OpenInMapsLink href={mapsHref} />}
       {request.status === "booked" && request.bookingId && (
         <Button

@@ -22,8 +22,10 @@ import { resolveAddressText, type VerifiedAddress } from "@/lib/places"
 import { labelForIso } from "@/lib/availability"
 import { bookDirect, type DirectReason } from "@/lib/adminApi"
 import { noticesById } from "@/lib/refusals"
+import { PhoneText } from "@/components/go/PhoneText"
+import { OUTSIDE_FALLBACK } from "@/lib/deliveryArea"
 import { directInput, tierInput } from "@/lib/directInput"
-import { fetchTier } from "@/lib/tierApi"
+import { fetchTier, isOutside } from "@/lib/tierApi"
 import { OCCASION_CHOICES, clockLabel as clockFor, type OccasionId } from "@/data/catalog"
 import { missingRequired } from "@/lib/addons"
 import { checkoutSteps } from "@/lib/steps"
@@ -79,6 +81,9 @@ export default function ItemWho() {
   // Block S9a: the admin refused the phone on the account (400 phone-invalid).
   const [phoneRefused, setPhoneRefused] = useState<string | null>(null)
   const sameSeq = useRef(0)
+  // True while a picked address is being checked (LAUNCH2), so the general
+  // tier call below does not ask twice.
+  const pickCheck = useRef(false)
   // A per-guest package is priced from the guest count, so the tier is not
   // asked until the count is a usable one.
   const guestsOk = guestsReady(b.bundle, b.guestCount, b.items) && !b.guestBad
@@ -88,7 +93,7 @@ export default function ItemWho() {
   // whenever the cart or date changes, and asked again then.
   const tierKey = `${b.items.map((i) => `${i.id}:${JSON.stringify(i.picks ?? {})}`).join(",")}|${b.bundle?.id ?? ""}|${b.itemDate}|${b.itemTime}`
   useEffect(() => {
-    if (b.tier || !b.itemDate || b.items.length === 0 || !guestsOk) return
+    if (b.tier || !b.itemDate || b.items.length === 0 || !guestsOk || pickCheck.current) return
     let live = true
     // A short pause, so typing a guest count asks once, not once a digit
     // (the tier call shares the admin's five-an-hour booking budget).
@@ -107,23 +112,37 @@ export default function ItemWho() {
   // Block S6: a picked event address goes to the tier call with its place
   // id, so a vague one is refused now (400 address-not-exact) and not at the
   // hold. The refusal shows under the field and drops the pick.
+  // Block LAUNCH2: the answer also says whether the event is inside the
+  // delivery area, so it always replaces the tier the screen had (the audit
+  // found a second answer was ignored here). The event address decides it
+  // whether it was typed or copied from home ("Same as my home address").
   const pickedId = b.verified?.placeId ?? null
   useEffect(() => {
-    if (!pickedId || b.sameAsHome || !b.itemDate || b.items.length === 0 || !guestsOk) return
+    if (!pickedId || !b.itemDate || b.items.length === 0 || !guestsOk) return
     let live = true
-    fetchTier(tierInput(b)).then((r) => {
-      if (!live) return
-      if (r.ok) {
-        if (!b.tier) b.set("tier", r.tier)
-      } else if (r.reason === "address-not-exact") {
-        setAddressError(r.message)
-        b.set("verified", null)
-        b.set("setup", null)
-        b.set("setupNotes", "")
-      }
-    })
+    pickCheck.current = true
+    fetchTier(tierInput(b))
+      .then((r) => {
+        if (!live) return
+        if (r.ok) {
+          b.set("tier", r.tier)
+        } else if (r.reason === "address-not-exact") {
+          if (b.sameAsHome) {
+            setHomeError(r.message)
+          } else {
+            setAddressError(r.message)
+            b.set("verified", null)
+            b.set("setup", null)
+            b.set("setupNotes", "")
+          }
+        }
+      })
+      .finally(() => {
+        if (live) pickCheck.current = false
+      })
     return () => {
       live = false
+      pickCheck.current = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickedId])
@@ -154,6 +173,8 @@ export default function ItemWho() {
   const onEvent = (text: string, v: VerifiedAddress | null) => {
     b.set("address", text)
     setAddressError(null)
+    // An answer about a picked address no longer applies once it is changed.
+    if (b.verified && !v && b.tier?.deliveryArea) b.set("tier", null)
     if (b.verified || v) setVerified(v)
   }
   // Editing the home address while it is the event address moves both.
@@ -224,6 +245,8 @@ export default function ItemWho() {
   const canSubmit = !!customer && nameSettled && occasionSettled && guestSettled && !phoneProblemText && homeSettled && addressSettled && !resolving && !submitting && !agreementBlocked
 
   const tier = b.tier?.tier ?? null
+  // Block LAUNCH2: the admin's word on the EVENT address (never the home).
+  const outside = isOutside(b.tier)
   const steps = checkoutSteps(b.optionsStep, !b.accountStep, tier)
   const here = `/item/${firstId}/who`
 
@@ -415,6 +438,13 @@ export default function ItemWho() {
             />
           )}
         </div>
+        {/* Block LAUNCH2: outside the delivery area, the owner's message with
+            the number tappable, in place of the payment step. */}
+        {outside && (
+          <div role="status" className="mt-2.5 rounded-[12px] border border-line bg-white px-3.5 py-3 text-sm text-charcoal">
+            <PhoneText text={b.tier?.deliveryArea?.message ?? OUTSIDE_FALLBACK} />
+          </div>
+        )}
         {pick && b.verified && <AddressPreview address={b.verified} map={false} className="mt-2.5" />}
         {pick && b.verified && (
           <div className="mt-3">
@@ -433,7 +463,7 @@ export default function ItemWho() {
           </div>
         )}
         <Honeypot value={b.hp} onChange={(v) => b.set("hp", v)} />
-        <CheckoutNext tier={tier} className="mt-3.5" />
+        {!outside && <CheckoutNext tier={tier} className="mt-3.5" />}
         <BalanceLine className="mt-1.5" />
         {tier !== 2 && <CheckoutAgreement className="mt-4" />}
         <CheckoutConcierge className="mt-1.5" />
@@ -472,7 +502,7 @@ export default function ItemWho() {
       )}
       <Foot>
         <Button variant="ghost" onClick={() => navigate(`/item/${firstId}`)}>Back</Button>
-        <Button disabled={!canSubmit} onClick={submit}>{tier === 2 ? "Next" : tier === 3 ? "Send request" : "Hold my date"}</Button>
+        <Button disabled={!canSubmit} onClick={submit}>{outside ? "Send my party request" : tier === 2 ? "Next" : tier === 3 ? "Send request" : "Hold my date"}</Button>
       </Foot>
     </AppShell>
   )

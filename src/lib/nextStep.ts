@@ -1,6 +1,7 @@
 import type { CustomerBooking, CustomerRequest } from "@/lib/customerApi"
 import { cancelWaiting, stageView } from "@/lib/stage"
 import { promiseLine } from "@/lib/review"
+import { OUTSIDE_FALLBACK } from "@/lib/deliveryArea"
 import { weddingDueText, weddingStatusText, type WeddingDetails } from "@/lib/weddingApi"
 
 /* Block S9b. The one thing a customer owes next on each booking, in this
@@ -114,5 +115,8 @@ export function nextStepFor(b: CustomerBooking, wedding: WeddingDetails | null, 
 /* A review request still waiting: nothing is due, and the admin's promise. */
 export function nextStepForRequest(r: CustomerRequest, days: number | null): NextStep | null {
   if (r.status !== "received" && r.status !== "being-reviewed") return null
+  // Block LAUNCH2: outside the delivery area, the owner's message (the box
+  // shows its phone number tappable).
+  if (r.outsideArea) return { key: "review", title: "We have your party", line: r.outsideAreaMessage ?? OUTSIDE_FALLBACK, button: null }
   return { key: "review", title: "Nothing is due yet", line: r.promise ?? promiseLine(days), button: null }
 }
