@@ -1,5 +1,16 @@
 # GO! Event Group · project log
 
+## 2026-12-18 · Block LAUNCH2 admin: Ask GO suggests, the customer decides
+
+Admin main 8148973 (commit 73b42db), deployed to Railway. No migration. Pricing, payments, the delivery radius and the Audience rules are unchanged.
+
+- Ask GO never puts an item in the cart on its own. Questions ("What about a photo booth?", "Do you have cartoon inflatables?", "What bar options do you have?") and its own ideas come back as an offer: up to 4 items with a short reason each, and a question ("Want me to add it?", "Would any of these work for your party?"). The first lineup after the follow-up questions is offered too ("Want me to add these to your cart?").
+- The customer decides: "yes", "sure", "add it", "the second one" or naming one adds exactly that; "no", "not that", "something else" adds nothing and Ask GO can offer something different; an unclear answer gets one short question. A yes to a lineup adds all of it. "add a slide" still adds directly, removing still works, and logistics questions still never change the cart.
+- New reply fields: `offer` (`id`, `kind` single, choice or lineup, `question`, `items` with id, name, price, price unit, photo and reason, `total`) and `offerAnswer`. The store sends the latest offer back as `offer: { id }`, with `accept: [ids]` from Add buttons or `decline: true`. The offer id is signed by the server and expires after a day.
+- Offers follow the Audience rules and, when the store sends `eventDate`, only items free that day.
+- Store side: admin `docs/S9-CONTRACT.md` section 29, with example JSON for an offer, accepting it and declining it.
+- Tests: `server/tests/launch2.test.ts` (16). All 37 server suites and 32 front tests pass on a throwaway database.
+
 ## 2026-12-17 · Block LAUNCH1 admin: Ask GO fixes and the delivery radius
 
 Admin main 7410431 (commit 026e2c4, with the launch audit 7f76639), deployed to Railway. Migration `20261217120000_launch1_audience_and_delivery_area` applied: new columns only, plus the pre-fill of the new item audience. Pricing, payments, Stripe and when a booking is Confirmed are unchanged.
