@@ -1,5 +1,16 @@
 # GO! Event Group · project log
 
+## 2026-12-23 · Block C1 final: test leads and orders deleted before Stripe goes live
+
+Production data change, run from the admin repo with `imports/C1-final.mts` (dry run first, then applied on the owner's "apply"). No code or schema change.
+
+- Deleted in one transaction, 767 rows: 125 leads and 158 lead activity rows, 7 storefront requests, 1 cancellation request, 60 bookings with their 60 unit holds, 15 add-ons, 38 quotes, 14 payments, 10 Stripe webhook records, 18 agreements, 8 signed contracts with PDFs, 22 gigs and 8 bids, 2 wedding details, 19 customer accounts and 1 customer sign-in, all 55 bell notifications, and 146 message log rows tied to those.
+- Afterwards, checked before commit: zero leads, requests, bookings, customers, payments and Stripe records; no Stripe customer or session id anywhere; all 511 units Available and none held (the Dec 19, 25 and 26 snow cone dates are free); the bell is empty; Today has nothing to show.
+- Not touched, proved by a row count and an md5 of every row before and after: settings (review rules, delivery area, contract terms, logo), all 460 items with photos and categories, units, add-on groups and options, packages and themes, home photos, crew and skills, message templates, policies, contract terms and the contract service rows, lead columns, admin users and staff sign-ins, the address cache, text opt-outs, and hourly run records.
+- Kept: 17 message log rows tied to no lead or booking (15 staff daily-digest sends, 2 website form webhooks).
+- A JSON backup of every deleted row is on the owner's laptop, in the admin repo's `imports/` folder. It is ignored by git and never committed.
+- `docs/LAUNCH-AUDIT.md` listed `contract_service_rows` as booking data; it is the contract layout in Settings, so it was protected, not deleted.
+
 ## 2026-12-18 (Block LAUNCH2 storefront, Ask GO offers and the delivery radius, merged to main, not deployed)
 
 **Where we are:** The store reads the admin's LAUNCH1 and LAUNCH2 answers (S9-CONTRACT sections 27 to 29, admin main 8148973). Branch `launch2` merged to main. Nothing is deployed and no Vercel command was run. Types are clean, lint is at 11 warnings (baseline 11) and the build passes with no mock in the bundle.
