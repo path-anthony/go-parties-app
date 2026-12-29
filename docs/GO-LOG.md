@@ -1,5 +1,15 @@
 # GO! Event Group · project log
 
+## 2026-12-29 · Block SEO-HIDE: the admin is hidden from search engines
+
+Admin repo only, merged to main (9ed0396), Railway deploy succeeded. No migration, no storefront change.
+
+- Every admin response now carries `X-Robots-Tag: noindex, nofollow` (login, pages, files, API, both hosts). The admin page and the pay pages carry the same robots meta tag.
+- robots.txt blocks nothing, so search engines can load a page and see the noindex. The admin serves no robots.txt file.
+- Sign-in, sessions and everything else unchanged.
+- Checked live: the header is on the login page of admin.thegoeventgroup.com and of the Railway address, and on /api/health.
+- Tests: new `server/tests/seoHide.test.ts` passes. Two older tests fail the same way with and without this change and are still open: one in `f1Money.test.ts` (signed and paid contract booking, the "confirmation sent" check) and one in `hero.test.ts` (refused uploads, "nothing was stored").
+
 ## 2026-12-23 · Block C1 final: test leads and orders deleted before Stripe goes live
 
 Production data change, run from the admin repo with `imports/C1-final.mts` (dry run first, then applied on the owner's "apply"). No code or schema change.
